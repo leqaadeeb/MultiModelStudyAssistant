@@ -14,13 +14,13 @@ The application sends the same question to all three models concurrently. Each a
 
 The project focuses on object-oriented design and integrating existing AI models rather than training models.
 
-## Planned Features
+## Features
 
 - A graphical interface for entering study questions.
 - Side-by-side answers from all three models.
 - Independent response updates as each request completes.
-- Response status and elapsed time for each model.
-- Handling for failed requests, timeouts, and invalid responses.
+- Response status for each model and elapsed time for successful answers.
+- Separate error details for failed requests, timeouts, and invalid responses.
 
 ## Architecture
 
@@ -30,36 +30,53 @@ The application follows three required design patterns:
 - **Observer:** The shared Model notifies response Views when its state changes.
 - **Strategy:** Each AI model has a Strategy implementing a common interface, with shared HTTP communication handled by the provided `OllamaClient`.
 
-Requests are asynchronous so the application can process each model's response independently.
+`ResponseProcessor` handles each asynchronous result and delivers it to the controller on Swing's event-dispatch thread. Each model has a 60-second response limit. Submitting a new question starts a new session and the controller ignores late results from earlier questions.
 
 ## Technologies
 
-- Java
+- Java 17+ and Swing
 - Ollama
-- JUnit
+- Maven, JUnit 5, and Gson
 - Git and GitHub
+
+## Run the app
+
+Install a JDK (17 or newer), Maven (3.8 or newer), and Ollama. Start the Ollama app or run `ollama serve` in a separate terminal, then download the three models:
+
+```sh
+ollama pull llama3.2:1b
+ollama pull gemma3:1b
+ollama pull qwen3:1.7b
+```
+
+From the project root, compile the app and copy its runtime dependencies:
+
+```sh
+mvn compile dependency:copy-dependencies "-DincludeScope=runtime"
+```
+
+Launch on Windows:
+
+```powershell
+java -cp "target/classes;target/dependency/*" studyassistant.StudyAssistantApp
+```
+
+Launch on macOS or Linux:
+
+```sh
+java -cp "target/classes:target/dependency/*" studyassistant.StudyAssistantApp
+```
+
+Enter a question and click **Ask Models**. Ollama must be running at `http://localhost:11434`.
 
 ## Testing
 
-The project uses JUnit 5 for automated tests. Maven is used as the build and test runner: it downloads the JUnit dependency, compiles both `src` and `test`, and runs the suite with one command. The tests do not call Ollama.
+Run the JUnit 5 suite from the project root:
 
-### Check Maven
-
-Make sure Java 17 or newer and Maven 3.8 or newer are installed:
-
-```bash
-java -version
-mvn -version
-```
-
-Both commands should print a version. If `mvn` is missing, install Maven or run the tests from IntelliJ IDEA, which includes Maven.
-
-### Run the tests
-
-From the project root:
-
-```bash
+```sh
 mvn test
 ```
 
-The first run needs internet access so Maven can download JUnit. A successful run ends with `BUILD SUCCESS` and reports 7 tests with 0 failures.
+A passing run reports 12 tests with 0 failures, 0 errors, and 0 skipped. Seven tests cover the model, observer notifications, strategy substitution, and response processing. Five tests cover the Ollama chat request and response format using a temporary local HTTP server. The suite runs without Ollama or downloaded models. The first Maven run needs internet access to download its dependencies.
+
+The Git checkout stores application sources in `src/`. The submission ZIP uses `main/` for the same sources. Both layouts keep tests in `test/` and include a `pom.xml` that configures Maven for that layout.

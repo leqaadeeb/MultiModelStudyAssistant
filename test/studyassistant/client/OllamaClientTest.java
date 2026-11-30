@@ -2,6 +2,7 @@ package studyassistant.client;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -18,6 +19,8 @@ import org.junit.jupiter.api.Test;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.sun.net.httpserver.HttpServer;
+
+import studyassistant.model.InvalidResponseException;
 
 /** Checks the HTTP chat contract without requiring Ollama or downloaded models. */
 class OllamaClientTest {
@@ -80,15 +83,18 @@ class OllamaClientTest {
         ExecutionException error = assertThrows(ExecutionException.class,
                 () -> client.generate("llama3.2:1b", "question").get(5, TimeUnit.SECONDS));
 
-        assertTrue(error.getCause().getMessage().contains("message.content"));
+        InvalidResponseException cause = assertInstanceOf(InvalidResponseException.class, error.getCause());
+        assertTrue(cause.getMessage().contains("message.content"));
     }
 
     @Test
     void malformedJsonCompletesExceptionally() throws Exception {
-        OllamaClient client = startServer(200, "{\"message\":");
+        OllamaClient client = startServer(200, "{message:{\"content\":\"invalid JSON\"}}");
 
-        assertThrows(ExecutionException.class,
+        ExecutionException error = assertThrows(ExecutionException.class,
                 () -> client.generate("llama3.2:1b", "question").get(5, TimeUnit.SECONDS));
+
+        assertInstanceOf(InvalidResponseException.class, error.getCause());
     }
 
     @Test

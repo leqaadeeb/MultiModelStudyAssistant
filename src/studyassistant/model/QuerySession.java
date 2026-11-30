@@ -41,7 +41,7 @@ public class QuerySession {
 	 */
 	public void startNewQuery(String question, List<String> modelNames){
 		// First, validate the parameters
-		if(question == null || question.trim().isEmpty()){
+		if(question == null || question.isBlank()){
 			throw new IllegalArgumentException("Question cannot be blank");
 		}
 		if(modelNames == null || modelNames.isEmpty()){
@@ -55,7 +55,7 @@ public class QuerySession {
 		}
 
 
-		this.question = question.trim();
+		this.question = question.strip();
 		responses.clear();
 
 		for (String modelName : modelNames) {

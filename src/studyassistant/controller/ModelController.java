@@ -22,7 +22,6 @@ import javax.swing.JPanel;
  *  pass each response or failure to the Model through a Model mutator.
  */
 
-// @TODO
 public class ModelController {
     private QuerySession session;
     private JTextArea questionInput;
@@ -45,10 +44,10 @@ public class ModelController {
     }
 
     private void submitQuestion(){
-        String question = questionInput.getText().trim();
+        String question = questionInput.getText().strip();
 
         if (question.isEmpty()){
-            JOptionPane.showMessageDialog(null, "Enter a study question: ");
+            JOptionPane.showMessageDialog(panel, "Enter a study question.");
             return;
         }
 

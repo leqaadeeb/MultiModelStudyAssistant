@@ -17,9 +17,10 @@ public class LLMResponseView extends JPanel implements ModelObserver {
 	
 	private final String modelName;
 	private final QuerySession model;
-	private JLabel modelLabel;
-	private JLabel statusAndTime;
-	private JTextArea responseArea;
+	private final JLabel statusAndTime;
+	private final JTextArea responseArea;
+	private final JTextArea errorArea;
+	private final JScrollPane errorScroll;
 	
 	/**
 	 * Creates and constructs a response view for the specified LLM and registers it with the model as an observer.
@@ -32,15 +33,20 @@ public class LLMResponseView extends JPanel implements ModelObserver {
 		this.modelName = modelName;
 		this.model = model;
 		
-		model.addObserver(this); //to register the view to the model
-		
 		setLayout(new BorderLayout());
 		
-		modelLabel = new JLabel(modelName);
-		statusAndTime = new JLabel("Waiting");
+		JLabel modelLabel = new JLabel(modelName);
+		statusAndTime = new JLabel();
 		
 		responseArea = new JTextArea(8,25);
 		responseArea.setEditable(false);
+
+		errorArea = new JTextArea(2, 25);
+		errorArea.setEditable(false);
+		errorArea.setLineWrap(true);
+		errorArea.setWrapStyleWord(true);
+		errorScroll = new JScrollPane(errorArea);
+		errorScroll.setBorder(BorderFactory.createTitledBorder("Error details"));
 		
 		JPanel panel = new JPanel(new GridLayout(2,1));
 		panel.add(modelLabel);
@@ -49,26 +55,30 @@ public class LLMResponseView extends JPanel implements ModelObserver {
 		JScrollPane scroll = new JScrollPane(responseArea);
 		add(panel, BorderLayout.NORTH);
 		add(scroll, BorderLayout.CENTER);
+		add(errorScroll, BorderLayout.SOUTH);
+
+		model.addObserver(this);
+		modelChanged();
 	}
 	
 	/**
-	 * Updates this view when the model notifies its observers.
-	 * gets the response associated with the model name and refresh the status, time, and response text area.
+	 * Refreshes this model's status, answer, and any error details.
 	 */
 	@Override
 	public void modelChanged() {
-    	// read the current response for modelName
-    	// from the shared Model and refresh this view
-		
 		LLMResponse response = model.getResponse(modelName);
-	
-		statusAndTime.setText(response.getStatus().toString());
-		
-		if(response.getStatus() == ResponseStatus.SUCCESS)
-		{
-			statusAndTime.setText(response.getStatus() + " - " + response.getResponseTimeMs() + " ms");
+		ResponseStatus status = response == null ? ResponseStatus.WAITING : response.getStatus();
+		if (status == ResponseStatus.SUCCESS) {
+			statusAndTime.setText(status + " - " + response.getResponseTimeMs() + " ms");
+			responseArea.setText(response.getText());
+		} else {
+			statusAndTime.setText(status.toString());
+			responseArea.setText(null);
 		}
-		
-		responseArea.setText(response.getText());
+
+		String error = response == null ? null : response.getErrorMessage();
+		errorArea.setText(error);
+		errorArea.setCaretPosition(0);
+		errorScroll.setVisible(error != null && !error.isBlank());
 	}
 }

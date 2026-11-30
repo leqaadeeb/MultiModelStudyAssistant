@@ -8,10 +8,15 @@ import java.time.Duration;
 import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
 
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
+import com.google.gson.JsonParseException;
+import com.google.gson.Strictness;
+
+import studyassistant.model.InvalidResponseException;
 
 /**
  * Sends asynchronous, non-streaming chat requests to the local Ollama server.
@@ -20,6 +25,7 @@ import com.google.gson.JsonParser;
 public class OllamaClient {
     private static final URI ENDPOINT = URI.create("http://localhost:11434/api/chat");
     private static final Duration TIMEOUT = Duration.ofSeconds(60);
+    private static final Gson JSON = new GsonBuilder().setStrictness(Strictness.STRICT).create();
 
     private final HttpClient client = HttpClient.newHttpClient();
     private final URI endpoint;
@@ -75,15 +81,21 @@ public class OllamaClient {
     }
 
     private static String getResponseText(String json) {
-        JsonElement reply = JsonParser.parseString(json);
-        JsonElement message = reply.isJsonObject()
+        JsonElement reply;
+        try {
+            reply = JSON.fromJson(json, JsonElement.class);
+        } catch (JsonParseException error) {
+            throw new InvalidResponseException("Ollama returned malformed JSON.", error);
+        }
+
+        JsonElement message = reply != null && reply.isJsonObject()
                 ? reply.getAsJsonObject().get("message") : null;
         JsonElement content = message != null && message.isJsonObject()
                 ? message.getAsJsonObject().get("content") : null;
 
         if (content == null || !content.isJsonPrimitive()
                 || !content.getAsJsonPrimitive().isString()) {
-            throw new IllegalStateException("Missing or invalid message.content in Ollama reply");
+            throw new InvalidResponseException("Missing or invalid message.content in Ollama reply.");
         }
 
         // Empty strings are returned for ResponseProcessor to mark INVALID_RESPONSE.

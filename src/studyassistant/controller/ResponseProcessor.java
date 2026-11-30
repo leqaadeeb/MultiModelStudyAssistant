@@ -10,6 +10,7 @@ import java.util.function.Consumer;
 
 import javax.swing.SwingUtilities;
 
+import studyassistant.model.InvalidResponseException;
 import studyassistant.model.LLMResponse;
 import studyassistant.model.ResponseStatus;
 import studyassistant.strategy.LLMStrategy;
@@ -79,15 +80,22 @@ public class ResponseProcessor {
 
         if (error != null) {
             Throwable cause = unwrap(error);
-            ResponseStatus status = cause instanceof TimeoutException
-                    ? ResponseStatus.TIMEOUT
-                    : ResponseStatus.FAILED;
-            return new LLMResponse(modelName, null, status, elapsedMs, cause.toString());
+            ResponseStatus status = ResponseStatus.FAILED;
+            if (cause instanceof InvalidResponseException) {
+                status = ResponseStatus.INVALID_RESPONSE;
+            } else if (cause instanceof TimeoutException) {
+                status = ResponseStatus.TIMEOUT;
+            }
+            String details = cause.getMessage();
+            if (details == null || details.isBlank()) {
+                details = cause.getClass().getSimpleName();
+            }
+            return new LLMResponse(modelName, null, status, elapsedMs, details);
         }
 
         if (response == null
                 || response.getText() == null
-                || response.getText().trim().isEmpty()) {
+                || response.getText().isBlank()) {
             return new LLMResponse(
                     modelName,
                     null,
