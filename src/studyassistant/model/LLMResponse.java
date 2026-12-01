@@ -1,7 +1,5 @@
 package studyassistant.model;
 
-import studyassistant.model.ResponseStatus;
-
 /**
  * Represents a single LLM's response state in the MVC model.
  *
@@ -22,15 +20,14 @@ import studyassistant.model.ResponseStatus;
  * 
  * ResponseStatus defines valid states: WAITING, RUNNING, SUCCESS, FAILED, TIMEOUT, INVALID_RESPONSE.
  * 
- * This class is a data holder (POJO). It has no observer notification logic; all notifications
- * are enforced by QuerySession.
+ * Responses are immutable so observable changes go through QuerySession.
  */
-public class LLMResponse {
-	private String modelName;
-	private String text;
-	private ResponseStatus status;
-	private long responseTimeMs;
-	private String errorMessage;
+public final class LLMResponse {
+	private final String modelName;
+	private final String text;
+	private final ResponseStatus status;
+	private final long responseTimeMs;
+	private final String errorMessage;
 
 	/**
 	 * Creates a new response in WAITING state for the given model.
@@ -38,11 +35,7 @@ public class LLMResponse {
 	 * @param modelName the name of the LLM this response belongs to
 	 */
 	public LLMResponse(String modelName) {
-		this.modelName = modelName;
-		this.text = null;
-		this.status = ResponseStatus.WAITING;
-		this.responseTimeMs = 0L;
-		this.errorMessage = null;
+		this(modelName, null, ResponseStatus.WAITING, 0L, null);
 	}
 
 	/**
@@ -95,41 +88,6 @@ public class LLMResponse {
 	 */
 	public String getErrorMessage() {
 		return errorMessage;
-	}
-
-	/**
-	 * @param modelName the model name this response belongs to
-	 */
-	public void setModelName(String modelName) {
-		this.modelName = modelName;
-	}
-
-	/**
-	 * @param text the response text
-	 */
-	public void setText(String text) {
-		this.text = text;
-	}
-
-	/**
-	 * @param status the execution status
-	 */
-	public void setStatus(ResponseStatus status) {
-		this.status = status;
-	}
-
-	/**
-	 * @param responseTimeMs elapsed time in milliseconds
-	 */
-	public void setResponseTimeMs(long responseTimeMs) {
-		this.responseTimeMs = responseTimeMs;
-	}
-
-	/**
-	 * @param errorMessage error details
-	 */
-	public void setErrorMessage(String errorMessage) {
-		this.errorMessage = errorMessage;
 	}
 
 	@Override

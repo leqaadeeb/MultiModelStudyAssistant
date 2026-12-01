@@ -21,6 +21,7 @@ public class LLMResponseView extends JPanel implements ModelObserver {
 	private final JTextArea responseArea;
 	private final JTextArea errorArea;
 	private final JScrollPane errorScroll;
+	private LLMResponse displayedResponse;
 	
 	/**
 	 * Creates and constructs a response view for the specified LLM and registers it with the model as an observer.
@@ -36,7 +37,7 @@ public class LLMResponseView extends JPanel implements ModelObserver {
 		setLayout(new BorderLayout());
 		
 		JLabel modelLabel = new JLabel(modelName);
-		statusAndTime = new JLabel();
+		statusAndTime = new JLabel(ResponseStatus.WAITING.toString());
 		
 		responseArea = new JTextArea(8,25);
 		responseArea.setEditable(false);
@@ -47,6 +48,7 @@ public class LLMResponseView extends JPanel implements ModelObserver {
 		errorArea.setWrapStyleWord(true);
 		errorScroll = new JScrollPane(errorArea);
 		errorScroll.setBorder(BorderFactory.createTitledBorder("Error details"));
+		errorScroll.setVisible(false);
 		
 		JPanel panel = new JPanel(new GridLayout(2,1));
 		panel.add(modelLabel);
@@ -67,6 +69,11 @@ public class LLMResponseView extends JPanel implements ModelObserver {
 	@Override
 	public void modelChanged() {
 		LLMResponse response = model.getResponse(modelName);
+		if (response == displayedResponse) {
+			return;
+		}
+		displayedResponse = response;
+
 		ResponseStatus status = response == null ? ResponseStatus.WAITING : response.getStatus();
 		if (status == ResponseStatus.SUCCESS) {
 			statusAndTime.setText(status + " - " + response.getResponseTimeMs() + " ms");
